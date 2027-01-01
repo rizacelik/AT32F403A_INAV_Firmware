@@ -2,22 +2,23 @@
 
 Custom **INAV 10.0.0** flight controller firmware port and hardware configuration designed specifically for the **Artery AT32F403ACGU7** (240 MHz Cortex-M4F, QFN48) development board.
 
-This target unlocks the full peripheral set of the AT32F403A in a clean, zero-conflict layout—featuring **4 hardware UARTs**, **Flexible DMA1 DShot**, **SPI Blackbox Flash**, **MAX7456 Analog OSD**, **WS2812 LED Strip**, **PINIO switching**, and **3-channel Circular DMA ADC**.
+This target unlocks the full peripheral set of the AT32F403A in a clean, zero-conflict layout—featuring **multi-IMU auto-detection**, **4 hardware UARTs**, **Flexible DMA1 DShot**, **SPI Blackbox Flash**, **MAX7456 Analog OSD**, **WS2812 LED Strip**, **PINIO switching**, and **3-channel Circular DMA ADC**.
 
 ---
 
 ## Hardware Features
 
 * **MCU:** Artery AT32F403ACGU7 (240 MHz SYSCLK, 120 MHz APB1/APB2, Hardware FPU)
-* **IMU (Gyro / Acc):** MPU6500 (via `SPI2`)
-* **Barometer & Compass:** BMP180 / BMP280, HMC5883L / QMC5883L (Auto-detected via `I2C1`)
+* **Supported IMUs (Auto-Detected via `SPI2`):** `MPU6000`, `MPU6500`, `MPU9250`, `ICM42605` / `ICM42688P`, `BMI160`, `BMI270`
+* **Barometer & Compass:** Auto-detected via `I2C1` (`BMP180`, `BMP280`, `HMC5883L`, `QMC5883L`, etc.) + Optional SPI `BMP280` on `SPI2`
+* **Rangefinder & Pitot:** `VL53L0X` Laser ToF Rangefinder, Digital I2C Pitot, and I2C Temperature sensors on `I2C1`
 * **Motor Outputs:** 4x PWM / DShot (`DSHOT150`, `DSHOT300`, `DSHOT600`, `STANDARD`, `ONESHOT125`) — Driven by Flexible DMA1 (`TMR3`)
 * **Servo Outputs:** 2x Hardware PWM (`TMR4`) for Fixed-Wing or Gimbal control
 * **Serial Ports (UART):** 4x Hardware UARTs (`USART1`, `USART2`, `USART3`, `UART7`) + Native USB VCP
 * **Receiver Protocols:** Flysky iBUS, ExpressLRS (ELRS / CRSF), SBUS
 * **OSD & Blackbox:** MAX7456 Analog OSD and M25P16 / W25Q128 SPI Flash logging (shared `SPI2` bus)
 * **ADC:** Battery Voltage (`VBAT`), Current Sensor (`CURRENT`), and Analog Airspeed (`AIRSPEED`) — Continuous Circular DMA
-* **Extras:** WS2812 Addressable LED Strip, Active/Passive Buzzer, PINIO switch, Dual Status LEDs
+* **Extras:** WS2812 Addressable LED Strip, Active/Passive Buzzer, PINIO switch
 
 ---
 
@@ -36,49 +37,44 @@ This target unlocks the full peripheral set of the AT32F403A in a clean, zero-co
 
 > **Debug Pin Notice:** JTAG and SWD debug interfaces are disabled at boot (`SWJTAG_GMUX_100`) to free `PA13`, `PA14`, `PA15`, `PB3`, and `PB4` for flight controller peripherals. All firmware flashing is performed via the built-in USB DFU Bootloader.
 
-### SPI2 Bus (IMU, Analog OSD & Blackbox Flash)
+---
 
-| Peripheral | Pin | Signal | Description |
-| :--- | :--- | :--- | :--- |
-| **SPI2 Clock** | `PB13` | `SPI2_SCK` | Shared SPI2 Clock |
-| **SPI2 MISO** | `PB14` | `SPI2_MISO` | Shared SPI2 Master In Slave Out |
-| **SPI2 MOSI** | `PB15` | `SPI2_MOSI` | Shared SPI2 Master Out Slave In |
-| **MPU6500 CS** | `PB12` | `MPU6500_CS` | On-board Gyro/Accelerometer Chip Select |
-| **MAX7456 CS** | `PA4` | `OSD_CS` | Analog OSD Chip Select |
-| **Blackbox CS** | `PA15` | `FLASH_CS` | External SPI Flash (W25Qxx / M25P16) Chip Select |
+### SPI2 Bus (IMU, SPI Barometer, Analog OSD & Blackbox Flash)
 
-### SPI2 Bus (MPU6500 / MPU9250 IMU, Analog OSD & Blackbox Flash)
+All SPI peripherals share the `SPI2` bus (`PB13`, `PB14`, `PB15`) with dedicated Chip Select (`CS`) pins.
 
-Both **MPU6500** and **MPU9250** IMU breakout modules use identical SPI pinouts and are fully supported on `SPI2`.
+#### IMU Wiring Table (`MPU6000` / `MPU6500` / `MPU9250` / `ICM42688P` / `BMI160` / `BMI270`)
 
-### MPU6500 / MPU9250 Wiring Table
-
-| MPU6500 / MPU9250 Module Pin | AT32F403ACGU7 Pin | Signal | Notes |
+| IMU Module Pin | AT32F403ACGU7 Pin | Signal | Notes |
 | :--- | :--- | :--- | :--- |
 | **`VCC`** | **`3.3V`** | Power | **Do NOT connect to 5V** (3.3V logic only) |
 | **`GND`** | **`GND`** | Ground | Common Ground |
 | **`SCL` / `SCK`** | **`PB13`** | `SPI2_SCK` | SPI Serial Clock |
 | **`SDA` / `SDI` / `MOSI`** | **`PB15`** | `SPI2_MOSI` | Master Out Slave In |
 | **`AD0` / `SDO` / `MISO`** | **`PB14`** | `SPI2_MISO` | Master In Slave Out |
-| **`NCS` / `CS`** | **`PB12`** | `MPU6500_CS` | IMU Chip Select |
-| **`INT`** | *(Not Connected)* | — | Not required (INAV reads IMU via polling/scheduler) |
+| **`NCS` / `CS`** | **`PB12`** | `IMU_CS` | IMU Chip Select (Auto-detects any supported IMU) |
+| **`INT`** | *(Not Connected)* | — | Not required |
 
 > **Important Wiring Note:** On standard GY-6500 / GY-9250 breakout boards, the SPI pins are often labeled using I2C names (`SCL`, `SDA`, `AD0`). Always wire **`SCL` → `PB13`**, **`SDA` → `PB15`**, and **`AD0` → `PB14`**.
 
-#### Shared SPI2 Peripherals (Optional OSD & Blackbox Flash)
+#### Shared SPI2 Peripherals (Optional)
 
 | Peripheral | AT32F403ACGU7 Pin | Signal | Description |
 | :--- | :--- | :--- | :--- |
-| **MAX7456 Analog OSD CS** | **`PA4`** | `OSD_CS` | Shares `PB13` (SCK), `PB14` (MISO), `PB15` (MOSI) |
+| **MAX7456 Analog OSD CS** | **`PA4`** | `OSD_CS` | Analog OSD Chip Select (shares `PB13/14/15`) |
+| **SPI BMP280 Baro CS** | **`PA14`** | `BARO_CS` | Optional SPI BMP280 Barometer (shares `PB13/14/15`) |
 | **Blackbox SPI Flash CS** | **`PA15`** | `FLASH_CS` | External W25Qxx / M25P16 Flash (shares `PB13/14/15`) |
 
+---
 
-### I2C1 Bus (Barometer & Magnetometer)
+### I2C1 Bus (Barometer, Compass, Rangefinder & Pitot)
 
-| Signal | Pin | Bus | Description |
+| Signal | Pin | Bus | Supported Peripherals |
 | :--- | :--- | :--- | :--- |
-| **I2C1 SCL** | `PB6` | `I2C1` | Barometer & Compass Clock (Default) |
-| **I2C1 SDA** | `PB7` | `I2C1` | Barometer & Compass Data (Default) |
+| **I2C1 SCL** | `PB6` | `I2C1` | Barometer (`BMP180`/`BMP280`), Compass (`HMC5883L`/`QMC5883L`), `VL53L0X` Rangefinder, I2C Pitot & Temperature |
+| **I2C1 SDA** | `PB7` | `I2C1` | Shared I2C Data Line (Default) |
+
+---
 
 ### Serial Ports (USB VCP + 4 Hardware UARTs)
 
@@ -90,6 +86,8 @@ Both **MPU6500** and **MPU9250** IMU breakout modules use identical SPI pinouts 
 | **UART 3** | `PB10` | `PB11` | Default | Telemetry / SmartAudio / Tramp VTX Control |
 | **UART 7** | `PB4` | `PB3` | Remap (`UART7_GMUX`) | Spare 4th Hardware UART (GPS / Peripherals) |
 
+---
+
 ### Analog Inputs (ADC1 — Circular DMA)
 
 | Function | Pin | ADC Channel | Description |
@@ -98,15 +96,16 @@ Both **MPU6500** and **MPU9250** IMU breakout modules use identical SPI pinouts 
 | **CURRENT** | `PA1` | `ADC1_CH1` | Current sensor analog output (Max 3.3V input) |
 | **AIRSPEED** | `PA5` | `ADC1_CH5` | Analog Pitot airspeed sensor (Max 3.3V input) |
 
+---
+
 ### LEDs, Buzzer & PINIO
 
 | Function | Pin | Notes |
 | :--- | :--- | :--- |
-| **LED0 (Primary)** | `PC13` | On-board status LED (Active Low) |
-| **LED1 (Secondary)** | `PB2` | External GPS/Nav status LED. **Hardware Note:** `PB2` is `BOOT1`; connect LED anode to `PB2` and cathode to `GND` via a 1 kΩ resistor so the pin stays LOW at boot. |
+| **LED0 (Status LED)** | `PC13` | On-board blue status LED (Active Low) |
 | **BEEPER** | `PA13` | Active/Passive buzzer output (Active Low / Inverted) |
 | **WS2812 LED Strip** | `PA8` | `TMR1_CH1` (Driven by Dynamic DMA1 pool) |
-| **PINIO 1** | `PA14` | User-switchable GPIO (VTX Power Switch / Camera Switcher) |
+| **PINIO 1 (`USER1`)** | `PB2` | User-switchable GPIO (VTX Power Switch / Camera Switcher). **Hardware Note:** `PB2` is `BOOT1`; ensure any connected circuit does not pull `PB2` HIGH (`3.3V`) during power-up. |
 
 ---
 
@@ -122,7 +121,7 @@ Because JTAG/SWD debug pins are repurposed for flight controller peripherals, al
 2. Press and **hold the `BOOT0` button** on the AT32F403ACGU7 board.
 3. While still holding `BOOT0`, **plug the USB cable** into your computer, then release the button after 1 second.
 4. *(Driver Installation — If DFU / COM Port is Not Detected)*:
-   * Visit the official [Artery Development Tools](https://arterychip.com) page.
+   * Visit the official [Artery Development Tools](https://www.arterychip.com/en/support/tools.jsp?index=0) page. https://www.arterychip.com/en/support/tools.jsp?index=0
    * Select **"USB Tool and Driver"** from the left menu, download and install the **"Virtual serial port PC driver"** (and DFU driver package) on your PC.
    * Alternatively, if INAV Configurator still does not detect the DFU device on Windows, use **Zadig** to install the **WinUSB** driver for `AT32 DFU Mode`.
 5. Open **INAV Configurator** and go to the **Firmware Flasher** tab (do not click *Connect* yet).
