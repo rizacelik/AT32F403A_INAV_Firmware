@@ -109,6 +109,9 @@ All SPI peripherals share the `SPI2` bus (`PB13`, `PB14`, `PB15`) with dedicated
 
 ---
 
+![AT32F403A INAV FLIGHT CONTROLLER](img/AT32F403A_INAV_FLIGHT.png)
+
+
 ## Step-by-Step Beginner Setup Guide
 
 > **CRITICAL SAFETY WARNING:** Never mount propellers while configuring the flight controller, testing motors, or setting up transmitter switches on your workbench.
