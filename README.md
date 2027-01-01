@@ -1,5 +1,7 @@
 # INAV for AT32F403ACGU7 (DIY Flight Controller)
 
+The WeAct AT32F403ACGU7 BlackPill board is a very affordable and high-performance product. You can purchase it from the WeAct Studio Official Store on AliExpress. Üreticinin github adresi: https://github.com/WeActStudio/WeActStudio.BlackPill 
+
 Custom **INAV 10.0.0** flight controller firmware port and hardware configuration designed specifically for the **Artery AT32F403ACGU7** (240 MHz Cortex-M4F, QFN48) development board.
 
 This target unlocks the full peripheral set of the AT32F403A in a clean, zero-conflict layout—featuring **multi-IMU auto-detection**, **4 hardware UARTs**, **Flexible DMA1 DShot**, **SPI Blackbox Flash**, **MAX7456 Analog OSD**, **WS2812 LED Strip**, **PINIO switching**, and **3-channel Circular DMA ADC**.
