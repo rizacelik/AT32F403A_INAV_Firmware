@@ -1,6 +1,6 @@
 # INAV for AT32F403ACGU7 (DIY Flight Controller)
 
-The WeAct AT32F403ACGU7 BlackPill board is a very affordable and high-performance product. You can purchase it from the WeAct Studio Official Store on AliExpress. Üreticinin github adresi: https://github.com/WeActStudio/WeActStudio.BlackPill
+The WeAct AT32F403ACGU7 BlackPill board is a very affordable and high-performance product. You can purchase it from the WeAct Studio Official Store on AliExpress. The manufacturer's GitHub address: https://github.com/WeActStudio/WeActStudio.BlackPill
 
 ---
 
