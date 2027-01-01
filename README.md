@@ -111,6 +111,9 @@ All SPI peripherals share the `SPI2` bus (`PB13`, `PB14`, `PB15`) with dedicated
 
 ![AT32F403A INAV FLIGHT CONTROLLER](img/AT32F403A_INAV_FLIGHT.png)
 
+### Please download INAV CONFIGURATOR 10 from the address below in order to install the firmware file prepared for the AT32F403A.
+
+[Download INAV Configurator](https://github.com/iNavFlight/inav-configurator/releases/tag/10.0.0-rc1) https://github.com/iNavFlight/inav-configurator/releases/tag/10.0.0-rc1
 
 ## Step-by-Step Beginner Setup Guide
 
